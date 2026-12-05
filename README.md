@@ -117,6 +117,6 @@ npm run dev          # http://localhost:8080 (listens on 127.0.0.1 only)
 
 ## Credits
 
-Original UI by Suditi Pradhan; pipeline integration and decision views by Alejandro Varela.
+Pipeline, contracts, decision logic and evaluation by Alejandro Varela Vázquez; original UI by Sudithi Pradhan.
 
 Licence: [MIT](LICENSE), with the exceptions listed there. Third-party licences: [NOTICE](NOTICE).
