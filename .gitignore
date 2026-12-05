@@ -1,0 +1,20 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# local caches and evaluation output
+.cache/
+/data/
+/runs/
+
+# editors and tools
+.vscode/
+.DS_Store
+.claude/
+.playwright-mcp/

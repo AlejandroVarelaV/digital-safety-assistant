@@ -1,0 +1,6 @@
+# Python 3.12. Pinned.
+# PyYAML: contracts/*.yaml (dsa/kit.py). jsonschema: tests.
+PyYAML==6.0.3
+jsonschema==4.26.0
+# Optional Gemini fact extractor (dsa/facts_llm.py); its tests need the package, not a key.
+google-genai==3.0.0

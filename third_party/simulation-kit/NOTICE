@@ -1,0 +1,50 @@
+NOTICE
+
+Paths below are relative to the repository root.
+
+This repository includes a subset of, and material adapted from:
+
+    "DNA Digital Security Assistant simulation set v2.0.1, Since AI ry, 2026"
+
+Copyright (c) 2026 Since AI ry.
+
+The kit has two licences. Their full terms, as distributed with the kit, are in the file LICENSE next to this notice.
+
+  * Code (dsakit/): MIT License.
+  * Data, schemas, templates and documentation: Creative Commons Attribution 4.0 International (CC BY 4.0),
+    https://creativecommons.org/licenses/by/4.0/
+
+From the kit's licence file: the data is synthetic; the guidance corpus is not official advice from DNA Oyj or any
+authority; "DNA" is a trademark of DNA Oyj, used there only to name the challenge partner, and no licence to the
+DNA name or brand is granted. This project is not affiliated with or endorsed by DNA Oyj or Since AI ry.
+
+Changes
+-------
+
+Included subset, unmodified (tools/evaluate.py checks that these files are byte-identical to the kit's), in
+third_party/simulation-kit/:
+
+    LICENSE
+    dsakit/__init__.py
+    dsakit/textcheck.py
+    data/reference/action_vocabulary.json
+    data/reference/guidance_corpus.jsonl
+    data/reference/signal_dictionary.json
+    data/reference/step_vocabulary.json
+    data/reference/unsafe_claims.json
+
+All other kit files are omitted, including the datasets, the scorer, the baseline and the documentation.
+
+Adapted or derived material (changed by the authors of this project):
+
+    contracts/decision.schema.json    adapted from the kit's submission and test-input schemas: a trace object
+                                      was added and descriptions were rewritten
+    contracts/situations.yaml         derived from the labels of the kit's synthetic development set
+    contracts/facts.schema.json       written for this project; reuses the kit's identifiers and short fragments
+    contracts/fact_topics.yaml        written for this project; keyed to the kit's question-topic identifiers
+    contracts/step_templates.yaml     keyed to the kit's step identifiers; a few strings match the kit's text
+    tools/demo_profile.json           signal structure taken from a development-set case
+    tools/demo_profile_esim.json      signal structure taken from a development-set case; one account event
+                                      copied from another
+
+The kit's identifiers (actions, steps, signals, question topics) are used throughout the code and tests.

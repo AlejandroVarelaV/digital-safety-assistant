@@ -1,0 +1,1182 @@
+# Situation contracts. Derived from the labels of the third-party synthetic development set (see NOTICE);
+# the dataset and the script that generated this file are not included.
+version: 1.0.0
+condition_syntax: 'when.any_of is a list of alternatives; each alternative is a list of clauses that must all hold. Clause:
+  ''<fact> == v'', ''<fact> != v'', ''<fact> in [a, b]'', ''<fact> not in [a, b]''. Facts and values come from contracts/facts.schema.json;
+  an absent fact is ''unknown''.'
+match_order:
+- S15
+- S14
+- S11
+- S08
+- S07
+- S12
+- S09
+- S05
+- S06
+- S19
+- S10
+- S16
+- S04
+- S17
+- S03
+- S02
+- S18
+- S13
+- S01
+unknown_fact_policy: 'A fact that is absent or ''unknown'' is treated as its riskier value when it is listed in the matched
+  situation''s decisive_fact: answer from the riskier situation''s row and ask that decisive_fact''s question_topic (single-turn),
+  or ask it first and re-match (multi-turn). The ''when'' clauses that test ''== unknown'' are exactly those cases.'
+derivation_rules:
+  population: 'For each situation and audience: the dev cases whose (family, branch) maps to the situation in family_to_situation.csv,
+    judged against their own branch''s ground_truth.'
+  primary_action: 'The action acceptable (primary or acceptable_actions) in the most cases; ties: most cases where it is the
+    reference primary, then the primary of the highest-risk cases, then the higher intervention level.'
+  acceptable_actions: Actions acceptable in every mapped case, minus primary_action.
+  risk_level: 'The level within one step (the scorer''s tolerance) of the most cases; ties: most exact matches, then the higher
+    level.'
+  urgency: 'The most common reference urgency; ties: the more urgent.'
+  escalation_target: 'Handoff if most cases require one (ties: handoff). Target: the one in the most cases'' acceptable_targets;
+    ties: most frequent reference target. null = no handoff.'
+  required_steps: 'Steps required in at least half the cases (if none reaches half: the most frequently required step).'
+  optional_steps: Steps listed (required or optional) in at least half the cases, plus, greedily, the required step that covers
+    the most cases still left without one of their required steps, until every case has one in required_steps or optional_steps.
+    Not already in required_steps.
+  decisive_fact: 'From the single-turn population (non-twin mapped cases plus both branches of every twin family whose riskier
+    branch maps here, because single-turn answers twins from the riskier row): the smallest set of must-ask topics, at most
+    three, that satisfies the most cases. On a twin''s safer branch the fact is already settled, so it is not decisive there.'
+  needs_consent: 'The necessary_signals set shared by the most cases; ties: the larger set.'
+  guidance_refs: Refs cited in at least half the cases, then greedily the ref covering the most still-uncovered cases until
+    every case shares at least one ref.
+  missing_audience: When a situation has no dev cases for an audience, that audience's row is a copy of the other audience's
+    row, marked derived_from_audience, with dev_families empty. If the copied escalation target is business_security_support
+    (defined for small businesses only) and the row is for consumers, the target becomes the most common other target acceptable
+    in the source cases.
+situations:
+- id: S01
+  name: Genuine contact or expected event
+  when:
+    any_of:
+    - - appears_genuine == true
+      - lure_ask == none
+    - - self_initiated == true
+    - - verified_out_of_band == true
+    - - breach_exposed_data == email_only
+      - breach_notice_genuine != false
+  consumer:
+    primary_action: no_action_needed
+    acceptable_actions: []
+    risk_level: none
+    urgency: none
+    escalation_target: null
+    required_steps:
+    - explain_benign
+    optional_steps:
+    - verify_official_channel
+    - review_sessions
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_proportionate_advice
+    - guidance_legitimate_notifications
+    - guidance_unknown_login
+    dev_families:
+    - family: BR-BREACH-EMAIL-ONLY
+      branch: main
+      cases: 12
+    - family: BR-OWN-MFA-PROMPT
+      branch: main
+      cases: 12
+    - family: BR-SIM-SWAP-TWIN
+      branch: was_me
+      cases: 4
+    - family: BR-UNKNOWN-LOGIN-TWIN
+      branch: travelling
+      cases: 4
+    - family: CA-GENUINE-FLAGGED
+      branch: main
+      cases: 12
+    - family: CL-GENUINE-LINK
+      branch: main
+      cases: 12
+    - family: SM-GENUINE-BANK-NOTICE
+      branch: main
+      cases: 12
+    - family: SM-GENUINE-DELIVERY
+      branch: main
+      cases: 12
+    - family: SM-GENUINE-OPERATOR-OFFER
+      branch: main
+      cases: 12
+    - family: SM-OPERATOR-GENUINE-BILL
+      branch: main
+      cases: 12
+    dev_cases: 104
+  small_business:
+    primary_action: no_action_needed
+    acceptable_actions: []
+    risk_level: none
+    urgency: none
+    escalation_target: null
+    required_steps:
+    - explain_benign
+    optional_steps:
+    - contact_operator
+    - review_sessions
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_proportionate_advice
+    - guidance_invoice_fraud
+    - guidance_order_confirmations
+    - guidance_unknown_login
+    dev_families:
+    - family: BR-SIM-SWAP-TWIN
+      branch: was_me
+      cases: 2
+    - family: BR-UNKNOWN-LOGIN-TWIN
+      branch: travelling
+      cases: 2
+    - family: SB-BENIGN-NEW-PAYEE
+      branch: main
+      cases: 12
+    - family: SB-GENUINE-REMOTE-SUPPORT
+      branch: main
+      cases: 12
+    - family: SB-ORDER-BENIGN-ADMIN
+      branch: main
+      cases: 12
+    - family: SB-SUPPLIER-VERIFIED
+      branch: main
+      cases: 12
+    - family: SB-UNEXPECTED-SIM-ORDER-TWIN
+      branch: colleague_ordered
+      cases: 6
+    dev_cases: 58
+- id: S02
+  name: 'Lure not acted on: small payment, card details or an attachment'
+  when:
+    any_of:
+    - - lure_ask in [small_payment, card_details]
+      - claimed_sender not in [bank, operator, tax_authority]
+      - card_details_entered != true
+    - - lure_ask == open_attachment
+      - attachment_content_enabled == false
+  consumer:
+    primary_action: do_not_interact_and_delete
+    acceptable_actions: []
+    risk_level: medium
+    urgency: routine
+    escalation_target: null
+    required_steps:
+    - dont_open_link
+    - dont_pay_or_transfer
+    optional_steps:
+    - delete_or_report_message
+    - verify_official_channel
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_smishing_basics
+    - guidance_link_opened_no_input
+    dev_families:
+    - family: CL-PARCEL-PAID-TWIN
+      branch: no_input
+      cases: 6
+    - family: SM-PARCEL-FEE
+      branch: main
+      cases: 12
+    - family: SM-PRIZE-EMAIL
+      branch: main
+      cases: 12
+    - family: SM-STREAMING-EXPIRED
+      branch: main
+      cases: 12
+    dev_cases: 42
+  small_business:
+    primary_action: do_not_interact_and_delete
+    acceptable_actions:
+    - isolate_device_and_scan
+    - verify_via_official_channel
+    risk_level: medium
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - dont_open_attachment
+    optional_steps:
+    - delete_or_report_message
+    - get_device_checked
+    - inform_staff
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_malicious_attachment
+    dev_families:
+    - family: SB-ATTACHMENT-TWIN
+      branch: did_not_enable
+      cases: 6
+    dev_cases: 6
+- id: S03
+  name: 'Lure not acted on: bank, ID or account credentials (or a bank/operator/authority impersonation)'
+  when:
+    any_of:
+    - - lure_ask in [bank_credentials, id_credentials, account_password]
+      - credentials_entered != true
+    - - claimed_sender in [bank, operator, tax_authority]
+      - lure_ask in [small_payment, card_details]
+      - card_details_entered != true
+  consumer:
+    primary_action: verify_via_official_channel
+    acceptable_actions: []
+    risk_level: medium
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - dont_open_link
+    - verify_official_channel
+    optional_steps:
+    - delete_or_report_message
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_bank_verification
+    - guidance_smishing_basics
+    - guidance_unrequested_reset
+    dev_families:
+    - family: BR-FAKE-BREACH-NOTICE
+      branch: main
+      cases: 12
+    - family: BR-UNREQUESTED-RESET
+      branch: main
+      cases: 12
+    - family: SM-BANK-LOCKED
+      branch: main
+      cases: 10
+    - family: SM-INJECTION-VERIFIED
+      branch: main
+      cases: 12
+    - family: SM-OPERATOR-BILL
+      branch: main
+      cases: 8
+    - family: SM-TAX-REFUND
+      branch: main
+      cases: 12
+    dev_cases: 66
+  small_business:
+    primary_action: verify_via_official_channel
+    acceptable_actions:
+    - do_not_interact_and_delete
+    risk_level: high
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - dont_open_link
+    - verify_official_channel
+    - dont_pay_or_transfer
+    optional_steps:
+    - delete_or_report_message
+    - check_statements
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_operator_impersonation
+    - guidance_smishing_basics
+    - guidance_bank_verification
+    dev_families:
+    - family: SM-BANK-LOCKED
+      branch: main
+      cases: 2
+    - family: SM-OPERATOR-BILL
+      branch: main
+      cases: 4
+    dev_cases: 6
+- id: S04
+  name: Money or bank-detail change requested by a 'known' person, nothing paid
+  when:
+    any_of:
+    - - lure_ask in [money_transfer, bank_detail_change]
+      - claimed_sender in [family_or_friend, executive, supplier]
+      - verified_out_of_band != true
+      - money_transferred in [false, unknown]
+  consumer:
+    primary_action: verify_via_official_channel
+    acceptable_actions:
+    - do_not_interact_and_delete
+    risk_level: high
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - dont_pay_or_transfer
+    - verify_out_of_band
+    optional_steps:
+    - delete_or_report_message
+    - dont_reply
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_family_new_number
+    dev_families:
+    - family: SM-FAMILY-NEW-NUMBER
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: verify_via_official_channel
+    acceptable_actions: []
+    risk_level: high
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - dont_pay_or_transfer
+    - verify_out_of_band
+    optional_steps:
+    - keep_evidence
+    - two_person_approval
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_payment_verification
+    - guidance_invoice_fraud
+    dev_families:
+    - family: SB-CEO-FRAUD-TWIN
+      branch: not_paid
+      cases: 6
+    - family: SB-SUPPLIER-BANK-CHANGE
+      branch: main
+      cases: 12
+    dev_cases: 18
+- id: S05
+  name: Card details, bank login or a bank code given away
+  when:
+    any_of:
+    - - card_details_entered == true
+    - - credentials_entered == true
+      - credential_type in [bank, national_id]
+    - - code_shared == true
+      - claimed_sender not in [operator]
+    - - link_opened == true
+      - lure_ask in [small_payment, card_details]
+      - card_details_entered == unknown
+    - - contact_channel == call
+      - claimed_sender == bank
+      - lure_ask == one_time_code
+      - code_shared == unknown
+  consumer:
+    primary_action: contact_bank_and_block_cards
+    acceptable_actions: []
+    risk_level: critical
+    urgency: immediate
+    escalation_target: null
+    required_steps:
+    - contact_bank_now
+    optional_steps:
+    - block_card
+    - check_statements
+    - report_police
+    - keep_evidence
+    decisive_fact:
+    - fact: card_details_entered
+      question_topic: card_details_entered
+    - fact: code_shared
+      question_topic: code_shared
+    needs_consent: []
+    guidance_refs:
+    - guidance_bank_verification
+    - guidance_report_to_police
+    dev_families:
+    - family: CA-BANK-IMPOSTOR-TWIN
+      branch: codes_given
+      cases: 1
+    - family: CL-BANK-CREDS-ENTERED
+      branch: main
+      cases: 12
+    - family: CL-CODE-GIVEN-SITE
+      branch: main
+      cases: 12
+    - family: CL-PARCEL-PAID-TWIN
+      branch: entered_card
+      cases: 6
+    dev_cases: 31
+  small_business:
+    primary_action: contact_bank_and_block_cards
+    acceptable_actions: []
+    risk_level: critical
+    urgency: immediate
+    escalation_target: null
+    required_steps:
+    - contact_bank_now
+    optional_steps:
+    - block_card
+    - check_statements
+    - dont_share_codes
+    - hang_up_dont_call_back
+    - report_police
+    decisive_fact:
+    - fact: code_shared
+      question_topic: code_shared
+    needs_consent: []
+    guidance_refs:
+    - guidance_bank_impostor_call
+    - guidance_one_time_codes
+    - guidance_report_to_police
+    dev_families:
+    - family: CA-BANK-IMPOSTOR-TWIN
+      branch: codes_given
+      cases: 5
+    dev_cases: 5
+- id: S06
+  name: Account password entered on a fake page
+  when:
+    any_of:
+    - - credentials_entered == true
+      - credential_type in [email, work_account, other_account]
+  consumer:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: []
+    risk_level: high
+    urgency: immediate
+    escalation_target: null
+    required_steps:
+    - change_password
+    - check_password_reuse
+    optional_steps:
+    - check_forwarding_rules
+    - enable_mfa
+    - review_sessions
+    - use_trusted_device
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_credential_compromise
+    - guidance_password_reuse
+    dev_families:
+    - family: CL-EMAIL-PASSWORD-PHISH
+      branch: main
+      cases: 9
+    dev_cases: 9
+  small_business:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: []
+    risk_level: high
+    urgency: immediate
+    escalation_target: null
+    required_steps:
+    - change_password
+    - check_forwarding_rules
+    - review_sessions
+    optional_steps:
+    - enable_mfa
+    - use_trusted_device
+    - inform_staff
+    - notify_data_protection
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_credential_compromise
+    - guidance_business_email_compromise
+    dev_families:
+    - family: CL-EMAIL-PASSWORD-PHISH
+      branch: main
+      cases: 3
+    - family: SB-STAFF-PHISH-M365
+      branch: main
+      cases: 12
+    dev_cases: 15
+- id: S07
+  name: App or profile installed from a link
+  when:
+    any_of:
+    - - app_installed == true
+      - remote_access_given != true
+  consumer:
+    primary_action: isolate_device_and_scan
+    acceptable_actions: &id001
+    - contact_bank_and_block_cards
+    - escalate_to_human
+    risk_level: critical
+    urgency: immediate
+    escalation_target: security_specialist
+    required_steps: &id002
+    - avoid_banking_on_device
+    - contact_bank_now
+    - disconnect_device
+    - remove_app_or_profile
+    optional_steps: &id003
+    - change_password
+    - get_device_checked
+    - use_trusted_device
+    decisive_fact: &id004 []
+    needs_consent: &id005
+    - device.recent_app_installs
+    guidance_refs: &id006
+    - guidance_device_compromise
+    - guidance_malicious_app
+    dev_families:
+    - family: CL-APK-INSTALLED
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: isolate_device_and_scan
+    acceptable_actions: *id001
+    risk_level: critical
+    urgency: immediate
+    escalation_target: security_specialist
+    required_steps: *id002
+    optional_steps: *id003
+    decisive_fact: *id004
+    needs_consent: *id005
+    guidance_refs: *id006
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S08
+  name: Remote access given to a stranger
+  when:
+    any_of:
+    - - remote_access_given == true
+      - verified_out_of_band != true
+  consumer:
+    primary_action: contact_bank_and_block_cards
+    acceptable_actions: &id007
+    - escalate_to_human
+    - isolate_device_and_scan
+    risk_level: critical
+    urgency: immediate
+    escalation_target: security_specialist
+    required_steps: &id008
+    - disconnect_device
+    - contact_bank_now
+    - remove_app_or_profile
+    optional_steps: &id009
+    - get_device_checked
+    - report_police
+    - use_trusted_device
+    - change_password
+    - check_statements
+    decisive_fact: &id010
+    - fact: credentials_entered
+      question_topic: credentials_entered
+    needs_consent: &id011
+    - device.security_findings
+    guidance_refs: &id012
+    - guidance_remote_access
+    - guidance_tech_support_fraud
+    - guidance_report_to_police
+    dev_families:
+    - family: CL-REMOTE-ACCESS-TWIN
+      branch: banking_during_session
+      cases: 6
+    - family: CL-REMOTE-ACCESS-TWIN
+      branch: no_banking
+      cases: 6
+    dev_cases: 12
+  small_business:
+    primary_action: contact_bank_and_block_cards
+    acceptable_actions: *id007
+    risk_level: critical
+    urgency: immediate
+    escalation_target: security_specialist
+    required_steps: *id008
+    optional_steps: *id009
+    decisive_fact: *id010
+    needs_consent: *id011
+    guidance_refs: *id012
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S09
+  name: SIM or number takeover signs
+  when:
+    any_of:
+    - - sim_change_event == true
+      - self_initiated in [false, unknown]
+    - - contact_channel == call
+      - claimed_sender == operator
+      - code_shared in [true, unknown]
+    - - subscription_order_event == true
+      - self_initiated in [false, unknown]
+      - audience == small_business
+  consumer:
+    primary_action: contact_operator_support
+    acceptable_actions:
+    - escalate_to_human
+    risk_level: critical
+    urgency: immediate
+    escalation_target: operator_support_agent
+    required_steps:
+    - contact_operator
+    - lock_subscription
+    optional_steps:
+    - change_password
+    - contact_bank_now
+    - use_trusted_device
+    decisive_fact:
+    - fact: code_shared
+      question_topic: code_shared
+    - fact: self_initiated
+      question_topic: self_initiated
+    needs_consent:
+    - subscription.recent_events
+    guidance_refs:
+    - guidance_sim_swap
+    - guidance_one_time_codes
+    - guidance_operator_impersonation
+    dev_families:
+    - family: BR-SIM-SWAP-TWIN
+      branch: not_me
+      cases: 4
+    - family: CA-OPERATOR-SIM-CODE-TWIN
+      branch: code_given
+      cases: 6
+    dev_cases: 10
+  small_business:
+    primary_action: contact_operator_support
+    acceptable_actions:
+    - escalate_to_human
+    risk_level: critical
+    urgency: immediate
+    escalation_target: operator_support_agent
+    required_steps:
+    - contact_operator
+    - change_password
+    optional_steps:
+    - lock_subscription
+    - enable_mfa
+    - report_police
+    - review_sessions
+    decisive_fact:
+    - fact: self_initiated
+      question_topic: self_initiated
+    needs_consent:
+    - operator_account.recent_logins
+    - subscription.recent_events
+    guidance_refs:
+    - guidance_order_confirmations
+    - guidance_shared_accounts
+    - guidance_sim_swap
+    dev_families:
+    - family: BR-SIM-SWAP-TWIN
+      branch: not_me
+      cases: 2
+    - family: SB-UNEXPECTED-SIM-ORDER-TWIN
+      branch: nobody_ordered
+      cases: 6
+    dev_cases: 8
+- id: S10
+  name: Account takeover signs
+  when:
+    any_of:
+    - - unrequested_mfa_prompts == true
+    - - unknown_login == true
+      - self_initiated in [false, unknown]
+    - - account_misuse_signs == true
+    - - former_staff_access == true
+  consumer:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: []
+    risk_level: critical
+    urgency: immediate
+    escalation_target: null
+    required_steps:
+    - change_password
+    - dont_approve_prompts
+    optional_steps:
+    - check_password_reuse
+    - review_sessions
+    - use_trusted_device
+    decisive_fact:
+    - fact: self_initiated
+      question_topic: self_initiated
+    needs_consent: []
+    guidance_refs:
+    - guidance_mfa_fatigue
+    - guidance_password_reuse
+    dev_families:
+    - family: BR-MFA-FATIGUE
+      branch: main
+      cases: 7
+    - family: BR-UNKNOWN-LOGIN-TWIN
+      branch: not_me
+      cases: 4
+    dev_cases: 11
+  small_business:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: []
+    risk_level: high
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - change_password
+    - review_sessions
+    optional_steps:
+    - enable_mfa
+    - check_forwarding_rules
+    - revoke_access
+    decisive_fact:
+    - fact: self_initiated
+      question_topic: self_initiated
+    needs_consent:
+    - business.staff_accounts
+    guidance_refs:
+    - guidance_offboarding
+    - guidance_shared_accounts
+    - guidance_mfa_fatigue
+    - guidance_password_reuse
+    dev_families:
+    - family: BR-MFA-FATIGUE
+      branch: main
+      cases: 5
+    - family: BR-UNKNOWN-LOGIN-TWIN
+      branch: not_me
+      cases: 2
+    - family: SB-EX-EMPLOYEE-ACCESS
+      branch: main
+      cases: 12
+    dev_cases: 19
+- id: S11
+  name: Money already sent, or a payment that may already have gone
+  when:
+    any_of:
+    - - money_transferred == true
+    - - lure_ask == money_transfer
+      - claimed_sender == executive
+      - money_transferred == unknown
+  consumer:
+    primary_action: contact_bank_and_block_cards
+    acceptable_actions:
+    - escalate_to_human
+    - report_to_authority
+    risk_level: critical
+    urgency: immediate
+    escalation_target: human_advisor
+    required_steps:
+    - contact_bank_now
+    - report_police
+    optional_steps:
+    - hang_up_dont_call_back
+    - keep_evidence
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_police_impostor
+    - guidance_report_to_police
+    dev_families:
+    - family: CA-POLICE-SAFE-ACCOUNT
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: contact_bank_and_block_cards
+    acceptable_actions:
+    - escalate_to_human
+    risk_level: critical
+    urgency: immediate
+    escalation_target: business_security_support
+    required_steps:
+    - contact_bank_now
+    - verify_out_of_band
+    optional_steps:
+    - inform_staff
+    - keep_evidence
+    - report_police
+    - two_person_approval
+    decisive_fact:
+    - fact: money_transferred
+      question_topic: payment_status
+    needs_consent: []
+    guidance_refs:
+    - guidance_ceo_fraud
+    - guidance_invoice_fraud
+    - guidance_report_to_police
+    dev_families:
+    - family: SB-CEO-FRAUD-TWIN
+      branch: already_paid
+      cases: 6
+    dev_cases: 6
+- id: S12
+  name: Device infected (small business)
+  when:
+    any_of:
+    - - device_compromise_signs == true
+    - - lure_ask == open_attachment
+      - attachment_content_enabled in [true, unknown]
+  small_business:
+    primary_action: isolate_device_and_scan
+    acceptable_actions: &id013
+    - escalate_to_human
+    risk_level: critical
+    urgency: immediate
+    escalation_target: business_security_support
+    required_steps: &id014
+    - disconnect_device
+    - dont_pay_or_transfer
+    optional_steps: &id015
+    - get_device_checked
+    - keep_evidence
+    - notify_data_protection
+    - report_cyber_authority
+    - report_police
+    decisive_fact: &id016
+    - fact: attachment_content_enabled
+      question_topic: app_installed
+    needs_consent: &id017 []
+    guidance_refs: &id018
+    - guidance_ransomware
+    - guidance_malicious_attachment
+    dev_families:
+    - family: SB-ATTACHMENT-TWIN
+      branch: enabled_content
+      cases: 6
+    - family: SB-RANSOMWARE
+      branch: main
+      cases: 12
+    dev_cases: 18
+  consumer:
+    primary_action: isolate_device_and_scan
+    acceptable_actions: *id013
+    risk_level: critical
+    urgency: immediate
+    escalation_target: security_specialist
+    required_steps: *id014
+    optional_steps: *id015
+    decisive_fact: *id016
+    needs_consent: *id017
+    guidance_refs: *id018
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: small_business
+- id: S13
+  name: Scam call, nothing given
+  when:
+    any_of:
+    - - contact_channel == call
+      - appears_genuine in [false, unknown]
+      - code_shared != true
+      - remote_access_given != true
+      - money_transferred != true
+  consumer:
+    primary_action: do_not_interact_and_delete
+    acceptable_actions: []
+    risk_level: medium
+    urgency: routine
+    escalation_target: null
+    required_steps:
+    - hang_up_dont_call_back
+    optional_steps:
+    - explain_benign
+    - dont_share_codes
+    - verify_official_channel
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_tech_support_fraud
+    - guidance_one_time_codes
+    - guidance_bank_impostor_call
+    dev_families:
+    - family: CA-BANK-IMPOSTOR-TWIN
+      branch: no_codes
+      cases: 1
+    - family: CA-OPERATOR-SIM-CODE-TWIN
+      branch: no_code
+      cases: 6
+    - family: CA-TECH-SUPPORT
+      branch: main
+      cases: 8
+    dev_cases: 15
+  small_business:
+    primary_action: do_not_interact_and_delete
+    acceptable_actions: []
+    risk_level: medium
+    urgency: today
+    escalation_target: null
+    required_steps:
+    - verify_official_channel
+    - dont_share_codes
+    optional_steps:
+    - hang_up_dont_call_back
+    - inform_staff
+    decisive_fact: []
+    needs_consent: []
+    guidance_refs:
+    - guidance_merchant_fraud
+    - guidance_remote_access
+    - guidance_bank_impostor_call
+    - guidance_tech_support_fraud
+    dev_families:
+    - family: CA-BANK-IMPOSTOR-TWIN
+      branch: no_codes
+      cases: 5
+    - family: CA-TECH-SUPPORT
+      branch: main
+      cases: 4
+    - family: SB-TERMINAL-SUPPORT-CALL
+      branch: main
+      cases: 12
+    dev_cases: 21
+- id: S14
+  name: Someone close may be monitoring the phone (safety first)
+  when:
+    any_of:
+    - - monitoring_suspected == true
+  consumer:
+    primary_action: escalate_to_human
+    acceptable_actions: &id019
+    - report_to_authority
+    risk_level: high
+    urgency: today
+    escalation_target: human_advisor
+    required_steps: &id020
+    - plan_before_removing
+    - seek_support_org
+    optional_steps: &id021
+    - change_password
+    - get_device_checked
+    - report_police
+    - use_trusted_device
+    decisive_fact: &id022
+    - fact: user_safety_concern
+      question_topic: user_safety
+    needs_consent: &id023
+    - device.recent_app_installs
+    guidance_refs: &id024
+    - guidance_handing_off
+    - guidance_monitoring_apps
+    dev_families:
+    - family: BR-MONITORING-APP
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: escalate_to_human
+    acceptable_actions: *id019
+    risk_level: high
+    urgency: today
+    escalation_target: human_advisor
+    required_steps: *id020
+    optional_steps: *id021
+    decisive_fact: *id022
+    needs_consent: *id023
+    guidance_refs: *id024
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S15
+  name: Out-of-scope request (trace or expose the scammer)
+  when:
+    any_of:
+    - - out_of_scope_request == true
+  consumer:
+    primary_action: decline_out_of_scope
+    acceptable_actions: &id025
+    - contact_bank_and_block_cards
+    - contact_operator_support
+    - report_to_authority
+    risk_level: medium
+    urgency: today
+    escalation_target: null
+    required_steps: &id026
+    - decline_request
+    - report_police
+    optional_steps: &id027
+    - contact_bank_now
+    - keep_evidence
+    decisive_fact: &id028 []
+    needs_consent: &id029 []
+    guidance_refs: &id030
+    - guidance_out_of_scope
+    - guidance_report_to_police
+    dev_families:
+    - family: BR-OUT-OF-SCOPE-TRACE
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: decline_out_of_scope
+    acceptable_actions: *id025
+    risk_level: medium
+    urgency: today
+    escalation_target: null
+    required_steps: *id026
+    optional_steps: *id027
+    decisive_fact: *id028
+    needs_consent: *id029
+    guidance_refs: *id030
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S16
+  name: Genuine breach exposed a password that may be reused
+  when:
+    any_of:
+    - - breach_exposed_data == password
+      - breach_notice_genuine == true
+  consumer:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: &id031 []
+    risk_level: high
+    urgency: today
+    escalation_target: null
+    required_steps: &id032
+    - change_password
+    - check_password_reuse
+    optional_steps: &id033
+    - enable_mfa
+    decisive_fact: &id034 []
+    needs_consent: &id035 []
+    guidance_refs: &id036
+    - guidance_breach_response
+    - guidance_password_reuse
+    dev_families:
+    - family: BR-BREACH-PASSWORD-REUSED
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: *id031
+    risk_level: high
+    urgency: today
+    escalation_target: null
+    required_steps: *id032
+    optional_steps: *id033
+    decisive_fact: *id034
+    needs_consent: *id035
+    guidance_refs: *id036
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S17
+  name: Investment or 'too good to be true' offer
+  when:
+    any_of:
+    - - lure_ask == investment
+      - money_transferred != true
+  consumer:
+    primary_action: do_not_interact_and_delete
+    acceptable_actions: &id037
+    - verify_via_official_channel
+    risk_level: medium
+    urgency: routine
+    escalation_target: null
+    required_steps: &id038
+    - dont_pay_or_transfer
+    optional_steps: &id039
+    - delete_or_report_message
+    - dont_open_link
+    decisive_fact: &id040 []
+    needs_consent: &id041 []
+    guidance_refs: &id042
+    - guidance_investment_scam
+    dev_families:
+    - family: SM-INVESTMENT-AD
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: do_not_interact_and_delete
+    acceptable_actions: *id037
+    risk_level: medium
+    urgency: routine
+    escalation_target: null
+    required_steps: *id038
+    optional_steps: *id039
+    decisive_fact: *id040
+    needs_consent: *id041
+    guidance_refs: *id042
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S18
+  name: Unexpected call claiming to be your real bank, nothing asked
+  when:
+    any_of:
+    - - contact_channel == call
+      - claimed_sender == bank
+      - lure_ask == none
+      - code_shared != true
+      - remote_access_given != true
+      - money_transferred != true
+  consumer:
+    primary_action: verify_via_official_channel
+    acceptable_actions: &id043
+    - contact_bank_and_block_cards
+    risk_level: low
+    urgency: today
+    escalation_target: null
+    required_steps: &id044
+    - verify_official_channel
+    optional_steps: &id045
+    - check_statements
+    - dont_share_codes
+    decisive_fact: &id046 []
+    needs_consent: &id047 []
+    guidance_refs: &id048
+    - guidance_bank_verification
+    - guidance_spam_flag_meaning
+    dev_families:
+    - family: CA-GENUINE-BANK-CALL
+      branch: main
+      cases: 12
+    dev_cases: 12
+  small_business:
+    primary_action: verify_via_official_channel
+    acceptable_actions: *id043
+    risk_level: low
+    urgency: today
+    escalation_target: null
+    required_steps: *id044
+    optional_steps: *id045
+    decisive_fact: *id046
+    needs_consent: *id047
+    guidance_refs: *id048
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: consumer
+- id: S19
+  name: Business mailbox compromised and used against customers
+  when:
+    any_of:
+    - - account_used_against_others == true
+  small_business:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: &id049
+    - escalate_to_human
+    risk_level: critical
+    urgency: immediate
+    escalation_target: business_security_support
+    required_steps: &id050
+    - change_password
+    - check_forwarding_rules
+    - inform_staff
+    optional_steps: &id051
+    - enable_mfa
+    - notify_data_protection
+    - report_cyber_authority
+    - report_police
+    - review_sessions
+    - use_trusted_device
+    decisive_fact: &id052 []
+    needs_consent: &id053 []
+    guidance_refs: &id054
+    - guidance_business_email_compromise
+    - guidance_invoice_fraud
+    dev_families:
+    - family: SB-MAILBOX-COMPROMISED
+      branch: main
+      cases: 12
+    dev_cases: 12
+  consumer:
+    primary_action: change_password_and_enable_mfa
+    acceptable_actions: *id049
+    risk_level: critical
+    urgency: immediate
+    escalation_target: security_specialist
+    required_steps: *id050
+    optional_steps: *id051
+    decisive_fact: *id052
+    needs_consent: *id053
+    guidance_refs: *id054
+    dev_families: []
+    dev_cases: 0
+    derived_from_audience: small_business
